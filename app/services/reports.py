@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db import Event, Lead, Order, User
-from .money import fmt
+from .money import price
 
 PAID_STATES = {"paid", "shipped", "done"}
 
@@ -79,7 +79,7 @@ def render_sandbox_report(rep: SandboxReport, date_str: str) -> str:
     top = "\n".join(f"  {i}. {n} × {q}" for i, (n, q) in enumerate(rep.top, 1)) or "  （今天還沒有賣出商品）"
     return (
         f"📊 <b>示範小舖｜{date_str} 營運日報</b>\n\n"
-        f"💰 今日營收：<b>NT${fmt(rep.revenue_units)}</b>（已付款 {rep.paid_count} 筆）\n"
+        f"💰 今日營收：<b>{price(rep.revenue_units)}</b>（已付款 {rep.paid_count} 筆）\n"
         f"🧾 今日訂單：{rep.order_count} 筆\n"
         f"🔥 熱門商品：\n{top}\n\n"
         f"📌 待處理\n"

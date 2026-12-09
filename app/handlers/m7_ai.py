@@ -11,7 +11,7 @@ from ..context import AppContext
 from ..db import AiUsage, User
 from ..registry import home
 from ..services.ai import HANDOFF, AIError, build_system_prompt
-from ..services.money import fmt
+from ..services.money import price
 from ..services.shop import get_shop, list_faqs, list_products
 from ..states import AIChat
 from ..ui import back_main, btn, customer_code, e, kb, notify_owner_view, show, view_badge, view_toggle
@@ -72,7 +72,7 @@ async def _system_prompt(ctx: AppContext, user_id: int) -> str:
     sd = ctx.seed["shop"]
     return build_system_prompt(
         ctx.seed["ai"]["persona"], sd["name"], sd["intro"], f"每天 {shop.open_time}–{shop.close_time}",
-        [(p.name, fmt(p.price_units), p.description) for p in products],
+        [(p.name, price(p.price_units), p.description) for p in products],
         [(f.question, f.answer) for f in faqs], sd["how_to_order"], sd["shipping"],
     )
 

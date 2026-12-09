@@ -9,6 +9,7 @@ import yaml
 
 from .config import Settings
 from .db import Database
+from .services import money
 
 SEED_PATH = Path(__file__).resolve().parent.parent / "data" / "demo_seed.yaml"
 
@@ -16,7 +17,9 @@ SEED_PATH = Path(__file__).resolve().parent.parent / "data" / "demo_seed.yaml"
 @lru_cache(maxsize=1)
 def load_seed(path: str | None = None) -> dict:
     with open(path or SEED_PATH, encoding="utf-8") as f:
-        return yaml.safe_load(f)
+        seed = yaml.safe_load(f)
+    money.configure(seed.get("currency"))
+    return seed
 
 
 @dataclass

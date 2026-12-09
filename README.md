@@ -38,13 +38,24 @@
 
 ## 改成自己的店
 
-商品、價格、常見問題、會員方案都在 `data/demo_seed.yaml`，改完重啟機器人，再按「重置我的示範」就會套用。
+商品、價格、運費規則、常見問題、會員方案都在 `data/demo_seed.yaml`，改完重啟機器人，再按「重置我的示範」就會套用。
+
+**幣種可以依公司怎麼收錢自由設定**（預設新台幣）。例如改成美元：
+
+```yaml
+currency:
+  code: USD
+  symbol: "US$"
+  decimals: 2
+```
+
+所有價格、運費、訂單、報表、Excel 匯出都會跟著換；老闆在 TG 裡改價格時，也會依幣種檢查小數位數。
 
 ## 技術
 
 Python、aiogram 3（Telegram Bot API）、SQLAlchemy（async）＋SQLite、pydantic-settings、openpyxl、OpenCC、pytest
 
-- 金額一律用整數（元）計算，不用浮點數
+- 金額一律用整數（幣種的最小單位，例如台幣的元、美元的分）計算，不用浮點數
 - 背景排程：付款逾時、會員到期提醒與移出、入群驗證逾時、排程公告、報表推播、沙盒重置；單一工作失敗不會讓機器人停掉
 - 外部 API（Telegram、AI）失敗時只記 log，下一輪再試
 
@@ -55,7 +66,7 @@ Python、aiogram 3（Telegram Bot API）、SQLAlchemy（async）＋SQLite、pyda
 .venv\Scripts\python -m pytest
 ```
 
-測試涵蓋：沙盒隔離與重置、運費計算、付款只能完成一次、付款後訂單狀態與雙方通知、會員開通／提醒／到期移出、報表數字與資料庫一致、群組防廣告與洗版、log 遮蔽金鑰、繁簡轉換。
+測試涵蓋：幣種切換與金額格式、沙盒隔離與重置、運費計算、付款只能完成一次、付款後訂單狀態與雙方通知、會員開通／提醒／到期移出、報表數字與資料庫一致、群組防廣告與洗版、log 遮蔽金鑰、繁簡轉換。
 
 ## 開發方式
 

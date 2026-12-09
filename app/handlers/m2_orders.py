@@ -12,8 +12,8 @@ from ..context import AppContext
 from ..db import Order, Product, User, utcnow
 from ..registry import home
 from ..services.files import make_xlsx
-from ..services.money import fmt
-from ..services.shop import CARTS, STATUS_LABEL, cart_summary, create_order, list_products, to_local
+from ..services.money import amount, current, price
+from ..services.shop import CARTS, STATUS_LABEL, cart_summary, create_order, list_products, shipping_rule, to_local
 from ..states import Checkout
 from ..ui import back_main, btn, customer_code, e, kb, notify_customer_view, notify_owner_view, show, view_badge, view_toggle
 
@@ -23,12 +23,12 @@ STATUS_ICON = {"pending": "⏳", "paid": "💰", "shipped": "🚚", "done": "✅
 
 
 def order_text(o: Order, zone) -> str:
-    items = "\n".join(f"• {e(i['name'])} × {i['qty']}　NT${fmt(i['price_units'] * i['qty'])}" for i in o.items)
+    items = "\n".join(f"• {e(i['name'])} × {i['qty']}　{price(i['price_units'] * i['qty'])}" for i in o.items)
     when = to_local(o.created_at, zone).strftime("%m/%d %H:%M")
     return (
         f"🧾 <b>訂單 {o.order_no}</b>\n"
         f"狀態：{STATUS_ICON.get(o.status, '')} {STATUS_LABEL.get(o.status, o.status)}\n"
-        f"時間：{when}\n\n{items}\n\n合計：<b>NT${fmt(o.total_units)}</b>\n\n"
+        f"時間：{when}\n\n{items}\n\n合計：<b>{price(o.total_units)}</b>\n\n"
         f"收件人：{e(o.contact_name)}\n電話：{e(o.contact_phone)}\n地址：{e(o.address)}"
     )
 
@@ -70,7 +70,7 @@ async def cb_catalog(cb: CallbackQuery, state: FSMContext, ctx: AppContext, user
     await state.clear()
     async with ctx.db.session() as s:
         products = await list_products(s, user.id)
-    rows = [[btn(f"{p.name}｜NT${fmt(p.price_units)}", f"m2:p:{p.id}")] for p in products]
+    rows = [[btn(f"{p.name}｜{price(p.price_units)}", f"m2:p:{p.id}")] for p in products]
     n = sum(CARTS.get(user.id, {}).values())
     await show(cb, "📦 <b>商品目錄</b>\n點商品選數量：",
                kb(*rows, [btn(f"🧺 購物車（{n}）", "m2:cart")], [btn("⬅️ 回下單", "m2")]))
@@ -85,7 +85,7 @@ async def cb_product(cb: CallbackQuery, ctx: AppContext, user: User):
     if not p or p.user_id != user.id:
         await cb.answer("商品不存在")
         return
-    await show(cb, f"📦 <b>{e(p.name)}</b>\n{e(p.description)}\n\n價格：<b>NT${fmt(p.price_units)}</b>\n\n要幾個？",
+    await show(cb, f"📦 <b>{e(p.name)}</b>\n{e(p.description)}\n\n價格：<b>{price(p.price_units)}</b>\n\n要幾個？",
                kb([btn("1", f"m2:add:{pid}:1"), btn("2", f"m2:add:{pid}:2"), btn("3", f"m2:add:{pid}:3"),
                    btn("5", f"m2:add:{pid}:5")], [btn("⬅️ 回目錄", "m2:cat")]))
     await cb.answer()
@@ -111,10 +111,10 @@ async def cb_cart(cb: CallbackQuery, ctx: AppContext, user: User):
         await show(cb, "🧺 購物車是空的。", kb([btn("📦 去逛逛", "m2:cat")], [btn("⬅️ 回下單", "m2")]))
         await cb.answer()
         return
-    body = "\n".join(f"• {e(p.name)} × {q}　NT${fmt(p.price_units * q)}" for p, q in lines)
-    ship_line = "運費：免運 🎉" if ship == 0 else f"運費：NT${fmt(ship)}（滿 NT$1,000 免運）"
-    await show(cb, f"🧺 <b>購物車</b>\n\n{body}\n\n小計：NT${fmt(subtotal)}\n{ship_line}\n"
-                   f"合計：<b>NT${fmt(subtotal + ship)}</b>",
+    body = "\n".join(f"• {e(p.name)} × {q}　{price(p.price_units * q)}" for p, q in lines)
+    ship_line = "運費：免運 🎉" if ship == 0 else f"運費：{price(ship)}（滿 {price(shipping_rule()[0])} 免運）"
+    await show(cb, f"🧺 <b>購物車</b>\n\n{body}\n\n小計：{price(subtotal)}\n{ship_line}\n"
+                   f"合計：<b>{price(subtotal + ship)}</b>",
                kb([btn("✅ 結帳", "m2:checkout")], [btn("➕ 繼續選購", "m2:cat"), btn("🗑 清空", "m2:clear")],
                   [btn("⬅️ 回下單", "m2")]))
     await cb.answer()
@@ -166,7 +166,7 @@ async def co_address(message: Message, state: FSMContext, ctx: AppContext, user:
     lines, subtotal, ship = cart_summary(CARTS.get(user.id, {}), products)
     body = "\n".join(f"• {e(p.name)} × {q}" for p, q in lines)
     await message.answer(
-        f"🔎 <b>確認訂單</b>\n\n{body}\n合計：<b>NT${fmt(subtotal + ship)}</b>（含運費 {fmt(ship)}）\n\n"
+        f"🔎 <b>確認訂單</b>\n\n{body}\n合計：<b>{price(subtotal + ship)}</b>（含運費 {price(ship)}）\n\n"
         f"收件人：{e(data['name'])}\n電話：{e(data['phone'])}\n地址：{e(data['address'])}",
         reply_markup=kb([btn("✅ 確認下單", "m2:confirm")], [btn("✏️ 重填", "m2:checkout"), btn("取消", "m2:cart")]),
     )
@@ -191,7 +191,7 @@ async def cb_confirm(cb: CallbackQuery, state: FSMContext, bot: Bot, ctx: AppCon
     await notify_owner_view(
         bot, user.id,
         f"🛒 <b>新訂單</b> <code>{order.order_no}</code>\n客人：{e(order.contact_name)}（{customer_code(user.id)}）\n"
-        f"商品：{e(items)}\n金額：NT${fmt(order.total_units)}\n狀態：⏳ 待付款",
+        f"商品：{e(items)}\n金額：{price(order.total_units)}\n狀態：⏳ 待付款",
         kb([btn("🧑‍💼 去後台處理這張訂單", f"m2:o:{order.id}")]),
     )
 
@@ -206,7 +206,7 @@ async def cb_mine(cb: CallbackQuery, ctx: AppContext, user: User):
         await show(cb, "📄 你還沒有訂單。", kb([btn("📦 去下單", "m2:cat")], back_main()))
         await cb.answer()
         return
-    lines = [f"{STATUS_ICON[o.status]} <code>{o.order_no}</code>　NT${fmt(o.total_units)}　{STATUS_LABEL[o.status]}"
+    lines = [f"{STATUS_ICON[o.status]} <code>{o.order_no}</code>　{price(o.total_units)}　{STATUS_LABEL[o.status]}"
              for o in orders]
     rows = [[btn(f"💰 付款 {o.order_no[-4:]}", f"pay:order:{o.id}")] for o in orders if o.status == "pending"][:3]
     await show(cb, "📄 <b>我的訂單</b>（最近 5 筆）\n\n" + "\n".join(lines), kb(*rows, [btn("⬅️ 回下單", "m2")]))
@@ -225,7 +225,7 @@ async def cb_list(cb: CallbackQuery, ctx: AppContext, user: User):
                    kb([btn("👤 切換到客人視角", "v:m2")], back_main()))
         await cb.answer()
         return
-    rows = [[btn(f"{STATUS_ICON[o.status]} {o.order_no}｜NT${fmt(o.total_units)}｜{e(o.contact_name)}", f"m2:o:{o.id}")]
+    rows = [[btn(f"{STATUS_ICON[o.status]} {o.order_no}｜{price(o.total_units)}｜{e(o.contact_name)}", f"m2:o:{o.id}")]
             for o in orders]
     await show(cb, "📋 <b>訂單列表</b>（最近 10 筆）\n點一張訂單查看、改狀態：", kb(*rows, [btn("⬅️ 回訂單管理", "m2")]))
     await cb.answer()
@@ -283,8 +283,8 @@ async def cb_xlsx(cb: CallbackQuery, bot: Bot, ctx: AppContext, user: User):
         orders = list((await s.execute(select(Order).where(Order.user_id == user.id).order_by(Order.id))).scalars())
     rows = [[o.order_no, to_local(o.created_at, ctx.settings.zone).strftime("%Y-%m-%d %H:%M"),
              STATUS_LABEL[o.status], "、".join(f"{i['name']}×{i['qty']}" for i in o.items),
-             float(fmt(o.total_units)), o.contact_name, o.contact_phone, o.address] for o in orders]
-    data = make_xlsx(["訂單編號", "時間", "狀態", "商品", "金額(NT$)", "收件人", "電話", "地址"], rows, "訂單")
+             float(amount(o.total_units)), o.contact_name, o.contact_phone, o.address] for o in orders]
+    data = make_xlsx(["訂單編號", "時間", "狀態", "商品", f"金額({current().code})", "收件人", "電話", "地址"], rows, "訂單")
     await cb.answer("📤 匯出中…")
     await bot.send_document(user.id, BufferedInputFile(data, "orders.xlsx"),
                             caption=f"📤 訂單匯出：共 {len(rows)} 筆（示範資料）")

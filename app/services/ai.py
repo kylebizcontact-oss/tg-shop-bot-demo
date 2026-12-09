@@ -55,7 +55,7 @@ class AIProvider:
 
 def build_system_prompt(persona: str, shop_name: str, intro: str, hours: str, products: list[tuple[str, str, str]],
                         faqs: list[tuple[str, str]], how_to_order: str, shipping: str) -> str:
-    prod = "\n".join(f"- {n}：NT${p}（{d}）" for n, p, d in products)
+    prod = "\n".join(f"- {n}：{p}（{d}）" for n, p, d in products)
     faq = "\n".join(f"- 問：{q}\n  答：{a}" for q, a in faqs)
     return (
         f"{persona}\n\n"

@@ -14,7 +14,7 @@ from ..db import Membership, User, utcnow
 from ..flows import kick_member, send_payment_screen
 from ..registry import home
 from ..services import payments as pay
-from ..services.money import to_units
+from ..services.money import price, to_units
 from ..services.shop import to_local
 from ..ui import back_main, btn, e, kb, notify_customer_view, show, view_badge, view_toggle
 
@@ -48,7 +48,7 @@ async def render_home(target, ctx: AppContext, user: User):
         markup = kb([btn("📇 會員列表", "m4:list")], view_toggle("m4", user.view), back_main())
     else:
         text = (f"👑 <b>付費會員群｜{view_badge(user.view)}</b>\n\n"
-                f"方案：<b>{e(pl['plan_name'])}</b>\n價格：NT${e(pl['price'])}\n福利：{e(pl['perks'])}\n\n"
+                f"方案：<b>{e(pl['plan_name'])}</b>\n價格：{price(to_units(pl['price']))}\n福利：{e(pl['perks'])}\n\n"
                 "流程：付款 → 機器人自動發<b>專屬邀請連結</b>（只能用 1 次）→ "
                 f"到期前 {st.membership_remind_before_minutes} 分鐘提醒續費 → 到期自動移出頻道。" + warn)
         rows = []

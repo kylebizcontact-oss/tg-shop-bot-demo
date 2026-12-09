@@ -29,8 +29,6 @@ STATUS_LABEL = {
     "done": "完成",
     "cancelled": "已取消",
 }
-SHIPPING_FREE_UNITS = to_units("1000")
-SHIPPING_FEE_UNITS = to_units("80")
 
 # 購物車放記憶體就好（示範用，重啟會清空）：user_id -> {product_id(str): qty}
 CARTS: dict[int, dict[str, int]] = {}
@@ -142,8 +140,17 @@ def to_local(dt_utc: datetime | None, zone: ZoneInfo) -> datetime | None:
     return dt_utc.replace(tzinfo=timezone.utc).astimezone(zone)
 
 
+def shipping_rule() -> tuple[int, int]:
+    """(滿多少免運, 未滿收多少運費)，都用店家設定的幣種。"""
+    from ..context import load_seed
+
+    rule = load_seed()["shop"].get("shipping_rule") or {}
+    return to_units(rule.get("free_over", "0")), to_units(rule.get("fee", "0"))
+
+
 def shipping_for(subtotal_units: int) -> int:
-    return 0 if subtotal_units >= SHIPPING_FREE_UNITS else SHIPPING_FEE_UNITS
+    free_over, fee = shipping_rule()
+    return 0 if subtotal_units >= free_over else fee
 
 
 async def next_order_no(session: AsyncSession, user_id: int, zone: ZoneInfo) -> str:

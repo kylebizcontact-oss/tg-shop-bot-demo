@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
 
 from aiogram import Bot, F, Router
 from aiogram.fsm.context import FSMContext
@@ -13,7 +12,7 @@ from ..context import AppContext
 from ..db import Faq, Product, Shop, User
 from ..i18n import to_simplified
 from ..registry import home
-from ..services.money import fmt, to_units
+from ..services.money import example_input, parse_price, price
 from ..services.shop import get_shop, is_open, list_faqs, list_products, parse_hhmm
 from ..states import M1Edit
 from ..ui import back_main, btn, customer_code, e, kb, notify_owner_view, show, view_badge, view_toggle
@@ -23,12 +22,12 @@ router = Router(name="m1")
 
 # ---------------------------------------------------------------- 共用文字
 def price_list_text(products: list[Product]) -> str:
-    lines = [f"• {e(p.name)}：<b>NT${fmt(p.price_units)}</b>" for p in products]
+    lines = [f"• {e(p.name)}：<b>{price(p.price_units)}</b>" for p in products]
     return "💲 <b>價目表</b>\n\n" + "\n".join(lines)
 
 
 def products_text(products: list[Product]) -> str:
-    lines = [f"📦 <b>{e(p.name)}</b>　NT${fmt(p.price_units)}\n　{e(p.description)}" for p in products]
+    lines = [f"📦 <b>{e(p.name)}</b>　{price(p.price_units)}\n　{e(p.description)}" for p in products]
     return "🛍 <b>商品一覽</b>\n\n" + "\n\n".join(lines)
 
 
@@ -253,7 +252,7 @@ async def cb_edit_price(cb: CallbackQuery, state: FSMContext, ctx: AppContext, u
     await state.clear()
     async with ctx.db.session() as s:
         products = await list_products(s, user.id)
-    rows = [[btn(f"{p.name}｜NT${fmt(p.price_units)}", f"m1:ep:{p.id}")] for p in products]
+    rows = [[btn(f"{p.name}｜{price(p.price_units)}", f"m1:ep:{p.id}")] for p in products]
     await show(cb, "💲 <b>修改價格</b>\n選一個商品：", kb(*rows, [btn("⬅️ 回後台", "m1")]))
     await cb.answer()
 
@@ -268,31 +267,28 @@ async def cb_edit_price_one(cb: CallbackQuery, state: FSMContext, ctx: AppContex
         return
     await state.set_state(M1Edit.price)
     await state.update_data(pid=pid)
-    await show(cb, f"💲 <b>{e(p.name)}</b>\n目前價格：NT${fmt(p.price_units)}\n\n請輸入新價格（整數，例如 420）：",
+    await show(cb, f"💲 <b>{e(p.name)}</b>\n目前價格：{price(p.price_units)}\n\n請輸入新價格（例如 {example_input()}）：",
                kb([btn("取消", "m1")]))
     await cb.answer()
 
 
 @router.message(M1Edit.price, F.text)
 async def edit_price_value(message: Message, state: FSMContext, ctx: AppContext, user: User):
-    raw = message.text.strip().replace("NT$", "").replace("元", "").replace(",", "").strip()
     try:
-        d = Decimal(raw)
-        if d <= 0 or d > 1000000 or d != d.to_integral_value():
-            raise InvalidOperation
-    except InvalidOperation:
-        await message.answer("請輸入有效的價格，例如 420（整數）：")
+        new_units = parse_price(message.text, max_units=parse_price("1000000"))
+    except ValueError:
+        await message.answer(f"請輸入有效的價格，例如 {example_input()}：")
         return
     data = await state.get_data()
     await state.clear()
     async with ctx.db.session() as s:
         p = await s.get(Product, data["pid"])
         old = p.price_units
-        p.price_units = to_units(raw)
+        p.price_units = new_units
         await s.commit()
         name = p.name
     await message.answer(
-        f"✅ 已更新：{e(name)}\n{fmt(old)} → <b>NT${fmt(to_units(raw))}</b>\n\n"
+        f"✅ 已更新：{e(name)}\n{price(old)} → <b>{price(new_units)}</b>\n\n"
         "客人端已經立刻生效。切到客人視角按「價格」，或直接打「多少錢」看看 👇",
         reply_markup=kb([btn("👤 切換到客人視角看看", "v:m1")], [btn("💲 再改一個", "m1:ep")], back_main()),
     )

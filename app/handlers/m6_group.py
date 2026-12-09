@@ -18,7 +18,7 @@ from ..context import AppContext
 from ..db import Announcement, GroupWarning, PendingVerify, User, utcnow
 from ..i18n import to_simplified
 from ..registry import home
-from ..services.money import fmt, to_units
+from ..services.money import price, to_units
 from ..services.shop import to_local
 from ..states import Announce
 from ..ui import back_main, btn, e, kb, show, view_badge, view_toggle
@@ -256,7 +256,7 @@ def _group_keyword_reply(text: str, seed: dict) -> str | None:
     t = to_simplified(text.lower())
     shop = seed["shop"]
     if any(to_simplified(k) in t for k in ("多少錢", "價格", "價錢", "價目")):
-        lines = [f"• {p['name']}：NT${fmt(to_units(p['price']))}" for p in seed["products"]]
+        lines = [f"• {p['name']}：{price(to_units(p['price']))}" for p in seed["products"]]
         return "🤖 💲 <b>價目表</b>\n" + "\n".join(e(x) for x in lines) + "\n\n私訊機器人就能直接下單 👉"
     if any(to_simplified(k) in t for k in ("營業時間", "幾點開", "幾點關", "營業")):
         return f"🤖 🕘 營業時間：每天 {shop['open_time']}–{shop['close_time']}"
