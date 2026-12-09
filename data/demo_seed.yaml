@@ -1,0 +1,62 @@
+# 虛構示範店家「示範小舖」的資料。改這裡就能換掉示範內容。
+# 價格單位都是新台幣（元）。改完重啟機器人，再按「重置我的示範」就會套用新資料。
+
+shop:
+  name: 示範小舖
+  intro: 精品咖啡豆、濾掛包與周邊，全台宅配。
+  open_time: "10:00"
+  close_time: "22:00"
+  how_to_order: |
+    1. 在「下單」裡選商品和數量
+    2. 填收件人、電話、地址
+    3. 線上付款（示範版為模擬付款，不會真的扣款）
+    4. 付款完成後 1–2 個工作天出貨，出貨時機器人會通知你
+  shipping: 全台宅配，單筆滿 NT$1,000 免運，未滿酌收運費 NT$80。
+  human_contact: 客服小美（營業時間內 10 分鐘內回覆）
+
+products:
+  - sku: BEAN-ETH
+    name: 衣索比亞淺焙咖啡豆 250g
+    description: 花香、柑橘調，適合手沖。
+    price: "380"
+  - sku: BEAN-COL
+    name: 哥倫比亞中焙咖啡豆 250g
+    description: 堅果、焦糖甜感，冷熱都好喝。
+    price: "320"
+  - sku: DRIP-10
+    name: 綜合濾掛包 10 入
+    description: 上班族最愛，熱水一沖就好。
+    price: "250"
+  - sku: CUP-01
+    name: 保溫隨行杯 350ml
+    description: 不鏽鋼雙層，保溫 6 小時。
+    price: "480"
+  - sku: GIFT-01
+    name: 咖啡禮盒（豆 2 包＋濾掛 10 入）
+    description: 送禮首選，附提袋與卡片。
+    price: "990"
+
+faqs:
+  - question: 運費怎麼算？
+    answer: 全台宅配，單筆滿 NT$1,000 免運，未滿酌收運費 NT$80。
+    keywords: 運費,免運,寄送,宅配
+  - question: 多久會到？
+    answer: 確認付款後 1–2 個工作天出貨，宅配約 1–2 天送達。
+    keywords: 多久,幾天,到貨,出貨,什麼時候到
+  - question: 可以退換貨嗎？
+    answer: 商品未拆封 7 天內可退換；咖啡豆拆封後恕不退換。
+    keywords: 退貨,換貨,退換,退款
+  - question: 怎麼付款？
+    answer: 下單後機器人會給你付款連結，付款完成訂單會自動更新並通知你。（示範版為模擬付款）
+    keywords: 付款,怎麼付,刷卡,轉帳,匯款
+  - question: 有實體店嗎？
+    answer: 目前只有線上販售，沒有實體門市。
+    keywords: 實體,門市,店面,地址在哪
+
+membership:
+  plan_name: VIP 咖啡研究社（示範：10 分鐘會員）
+  price: "199"
+  perks: 每週烘豆筆記、會員限定折扣碼、新品搶先試喝
+
+ai:
+  persona: 你是「示範小舖」的線上客服，語氣親切、簡短，用繁體中文回答。
